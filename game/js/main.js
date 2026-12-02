@@ -4,10 +4,12 @@
 
 // Button hit-boxes for the canvas UI (DESIGN §9). render.js draws the
 // buttons at exactly these rects; input.js hit-tests clicks against them.
+// (Coordinator integration fix: aligned to the rects render.js actually
+// draws — START 380,392,200,52; RETRY 340,428,130,44; TITLE 490,428,130,44.)
 var BUTTONS = {
-  start: { x: 380, y: 395, w: 200, h: 50 },
-  retry: { x: 330, y: 425, w: 150, h: 50 },
-  titleBtn: { x: 490, y: 425, w: 150, h: 50 },
+  start: { x: 380, y: 392, w: 200, h: 52 },
+  retry: { x: 340, y: 428, w: 130, h: 44 },
+  titleBtn: { x: 490, y: 428, w: 130, h: 44 },
 };
 
 var S = null;
@@ -15,6 +17,17 @@ var _acc = 0;
 var _lastT = 0;
 var _rafId = 0;
 var _canvas = null;
+var _ctx = null;
+
+function getCtx() {
+  if (_ctx) return _ctx;
+  if (!_canvas && typeof document !== 'undefined') {
+    _canvas = document.getElementById('game');
+  }
+  if (!_canvas || typeof _canvas.getContext !== 'function') return null;
+  _ctx = _canvas.getContext('2d');
+  return _ctx;
+}
 
 function createState() {
   setSeed(1337);
@@ -113,6 +126,11 @@ function updateParticles(S, dt) {
     pt.life -= dt;
     pt.x += pt.vx * dt;
     pt.y += pt.vy * dt;
+    // Expanding-ring particles (nova bomb, boss death) grow to maxR
+    // over their life; without this they would render frozen at r=8.
+    if (pt.kind === 'ring' && pt.maxR) {
+      pt.r = pt.maxR * (1 - Math.max(0, pt.life) / pt.maxLife);
+    }
     if (pt.life <= 0) S.particles.splice(i, 1);
   }
   for (var j = S.texts.length - 1; j >= 0; j--) {
@@ -204,8 +222,11 @@ function update(dt) {
 function renderFrame() {
   if (!S) return;
   try {
-    if (typeof Render !== 'undefined' && Render && typeof Render.draw === 'function') {
-      Render.draw(S);
+    // render.js (art) exposes window.render(ctx, S); the earlier
+    // Render.draw(S) call matched nothing, so no frame ever drew.
+    var ctx = getCtx();
+    if (ctx && typeof window !== 'undefined' && typeof window.render === 'function') {
+      window.render(ctx, S);
     }
   } catch (e) { /* a render fault must never kill the loop */ }
 }
