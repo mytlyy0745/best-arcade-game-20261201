@@ -73,9 +73,10 @@ function spawnBoss(S) {
   };
   playSfx('waveHorn', true);
   S.banner = {
-    title: 'THE GLOOM TIDECALLER APPROACHES',
+    title: '⚠ THE GLOOM TIDECALLER APPROACHES',
     sub: 'WAVE ' + S.wave + ' — BOSS',
     timer: CFG.WARNING_TIME,
+    danger: true,
   };
 }
 
