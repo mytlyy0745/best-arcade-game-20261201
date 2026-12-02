@@ -181,6 +181,9 @@ function update(dt) {
   S.lighthouse.beamAngle += (Math.PI / 6) * dt; // 30 degrees per second
   if (S.banner) {
     S.banner.timer -= dt;
+    if (S.banner.countdown != null && S.waveState.mode === 'breather') {
+      S.banner.countdown = Math.ceil(S.waveState.breatherT);
+    }
     if (S.banner.timer <= 0) S.banner = null;
   }
   if (S.shake.t > 0) S.shake.t -= dt;
@@ -196,6 +199,9 @@ function update(dt) {
   if (S.pendingGameOver) {
     S.slowmoT -= dt;
     if (S.slowmoT <= 0) finishGameOver(S);
+    /* D3: swallow input during the death slow-mo — a stale Enter/R
+       pressed here must not fire on the game-over screen and skip it. */
+    endFrameInput();
     return;
   }
   handleKeys(S);
@@ -421,7 +427,8 @@ function applyShot(n) {
     S.player.y = 300;
     S.player.angle = angleTo(300, 300, 820, 120);
     S.mouse = { x: 820, y: 120, down: false };
-    S.banner = { title: 'WAVE 6 CLEARED!', sub: 'WAVE BONUS +600', timer: 2.5 };
+    /* D17: live wave-6 bonus is 100*6 + 25*2 bombs = +650. */
+    S.banner = { title: 'WAVE 6 CLEARED!', sub: 'WAVE BONUS +650', timer: 2.5, countdown: 4 };
     S.waveState = { queue: [], spawnT: 0, mode: 'breather', breatherT: 4 };
     for (var k = 0; k < 24; k++) {
       var ra = (k / 24) * TAU;

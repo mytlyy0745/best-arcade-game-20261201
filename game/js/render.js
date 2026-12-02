@@ -58,13 +58,22 @@
     ctx.closePath();
   }
   function eye(ctx, x, y, r, lookX, lookY) {
+    /* Angry eye (p2): a narrowed slit eyeball with a heavy slanted brow
+       above it. v1's round googly eyes read cute; the slit + brow reads
+       hostile at thumbnail scale. */
     ctx.save();
     ctx.fillStyle = '#FFF3D6';
-    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.62, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#1A0A12';
-    ctx.beginPath(); ctx.arc(x + lookX * r * 0.35, y + lookY * r * 0.35, r * 0.55, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + lookX * r * 0.35, y + lookY * r * 0.35, r * 0.42, 0, TAU); ctx.fill();
     ctx.fillStyle = GOLD;
-    ctx.beginPath(); ctx.arc(x + lookX * r * 0.35, y + lookY * r * 0.35, r * 0.22, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + lookX * r * 0.35, y + lookY * r * 0.35, r * 0.18, 0, TAU); ctx.fill();
+    /* brow slash, leaning down toward the nose */
+    ctx.strokeStyle = '#0B1D2A'; ctx.lineWidth = r * 0.3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x - r * 0.95, y - r * 0.8);
+    ctx.lineTo(x + r * 0.75, y - r * 1.05);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -314,6 +323,20 @@
         ctx.strokeStyle = CORAL; ctx.lineWidth = 2.5; ctx.stroke();
         eye(ctx, e.x - e.r * 0.35, e.y - e.r * 0.2, e.r * 0.26, lx, ly);
         eye(ctx, e.x + e.r * 0.35, e.y - e.r * 0.25, e.r * 0.22, lx, ly);
+        /* jagged maw: three dark teeth, so the drifter reads as a
+           hunter, not a googly blob */
+        ctx.save();
+        ctx.fillStyle = '#3D0A1E';
+        ctx.beginPath();
+        ctx.moveTo(e.x - e.r * 0.42, e.y + e.r * 0.28);
+        ctx.lineTo(e.x - e.r * 0.28, e.y + e.r * 0.52);
+        ctx.lineTo(e.x - e.r * 0.14, e.y + e.r * 0.28);
+        ctx.lineTo(e.x, e.y + e.r * 0.52);
+        ctx.lineTo(e.x + e.r * 0.14, e.y + e.r * 0.28);
+        ctx.lineTo(e.x + e.r * 0.28, e.y + e.r * 0.52);
+        ctx.lineTo(e.x + e.r * 0.42, e.y + e.r * 0.28);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
         break;
       }
       case 'skitter': {
@@ -461,11 +484,12 @@
       lx = dx / d; ly = dy / d;
     }
     ctx.save();
-    /* trailing coral tendrils — trail upward, behind the boss, which
-       entered from the top edge */
+    /* trailing coral tendrils — trail downward, behind the boss, into
+       the arena. v1 trailed them upward where the tips crossed the boss
+       HP bar and poked into the skyline (D16). */
     ctx.strokeStyle = CORAL; ctx.lineWidth = 4; ctx.lineCap = 'round';
     for (var i = 0; i < 6; i++) {
-      var a = -Math.PI * 0.5 + (i - 2.5) * 0.38;
+      var a = Math.PI * 0.5 + (i - 2.5) * 0.38;
       var sway = Math.sin(t * 2 + i * 1.7) * 14;
       ctx.globalAlpha = 0.75;
       ctx.beginPath();

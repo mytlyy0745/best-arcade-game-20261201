@@ -102,6 +102,7 @@ function onWaveCleared(S) {
     title: 'WAVE ' + S.wave + ' CLEARED!',
     sub: 'WAVE BONUS +' + fmtNum(bonus),
     timer: CFG.BANNER_TIME,
+    countdown: CFG.WAVE_BREATHER,
   };
   S.waveState.breatherT = CFG.WAVE_BREATHER;
   S.waveState.mode = 'breather';
