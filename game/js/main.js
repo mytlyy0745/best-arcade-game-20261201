@@ -266,14 +266,27 @@ function _shotShard(x, y) {
   S.shards.push({ x: x, y: y, vx: 0, vy: 0, value: CFG.SHARD_VALUE, life: CFG.SHARD_LIFE });
 }
 
-function _shotBurst(x, y, color, n) {
+/* Staged explosion: scatter the sparks around the blast point at spawn
+   (shot mode is frozen, so particles never drift from their spawn point —
+   v1 stacked all of them on one pixel and the burst was invisible).
+   Bigger sparks, wider spread, plus an optional frozen mid-expansion ring
+   so the blast reads as a blast in a single frame. */
+function _shotBurst(x, y, color, n, ringR) {
   for (var i = 0; i < n; i++) {
     var a = rand(0, TAU);
     var sp = rand(40, 160);
+    var off = rand(6, 52);
     S.particles.push({
-      x: x, y: y,
+      x: x + Math.cos(a) * off, y: y + Math.sin(a) * off,
       vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-      life: 0.5, maxLife: 0.5, size: rand(2, 3), color: color,
+      life: 0.5, maxLife: 0.5, size: rand(2.5, 5), color: color,
+    });
+  }
+  if (ringR) {
+    S.particles.push({
+      kind: 'ring', x: x, y: y, vx: 0, vy: 0,
+      life: 0.6, maxLife: 0.6, size: 5,
+      r: ringR, maxR: ringR + 30, color: color,
     });
   }
 }
@@ -295,27 +308,53 @@ function applyShot(n) {
     S.combo = { count: 12, mult: 3, timer: 2.1, timerMax: 3 };
     S.bombs = 1;
     S.powerup = { type: 'spread', remaining: 7 };
-    S.player.x = 380;
-    S.player.y = 320;
-    S.player.angle = angleTo(380, 320, 700, 100);
-    S.mouse = { x: 700, y: 100, down: true };
+    /* Player down-left of the lighthouse but OFF the beam axis: the
+       beam sweeps up-right / down-left at 45 deg, so (380,320) sat
+       inside the opposite beam and the skiff washed out. (350,450)
+       is ~68 px clear of the beam axis and reads as a boat on open
+       water, firing up-right at the Bulwark. */
+    S.player.x = 350;
+    S.player.y = 450;
+    S.player.angle = angleTo(350, 450, 660, 230);
+    S.mouse = { x: 660, y: 230, down: true };
     S.lighthouse.beamAngle = -Math.PI / 4;
-    _shotEnemy('drifter', 140, 90);
-    _shotEnemy('drifter', 210, 140);
-    _shotEnemy('drifter', 90, 200);
-    _shotEnemy('skitter', 880, 150);
-    _shotEnemy('skitter', 900, 320);
-    _shotEnemy('spitter', 240, 120);
-    _shotEnemy('bulwark', 620, 180, true);
-    _shotShard(420, 300);
-    _shotShard(480, 340);
-    _shotShard(540, 280);
-    _shotShard(380, 380);
-    _shotShard(560, 360);
-    _shotBurst(600, 200, '#FFB703', 12);
-    _shotBurst(600, 200, '#EF476F', 6);
-    S.bullets.push({ x: 420, y: 290, vx: 380, vy: -350, r: 4 });
-    S.bullets.push({ x: 450, y: 265, vx: 380, vy: -350, r: 4 });
+    /* Enemy cluster pulled in tight around the lighthouse instead of
+       scattered to the far edges, so the frame reads as one battle. */
+    _shotEnemy('drifter', 545, 300);
+    _shotEnemy('drifter', 615, 325);
+    _shotEnemy('drifter', 505, 385);
+    _shotEnemy('skitter', 840, 190);
+    _shotEnemy('skitter', 175, 255);
+    _shotEnemy('spitter', 280, 130);
+    /* Bulwark: NO hit-flash on the staged one (the v1 white wash
+       turned it into a pale smiley balloon); its darker, plated
+       render now carries it on its own. */
+    _shotEnemy('bulwark', 660, 230);
+    /* Shard field, mid-screen around the fight. */
+    _shotShard(520, 340);
+    _shotShard(580, 300);
+    _shotShard(640, 350);
+    _shotShard(470, 400);
+    _shotShard(560, 420);
+    _shotShard(700, 300);
+    _shotShard(430, 320);
+    _shotShard(610, 260);
+    _shotShard(480, 460);
+    /* Ember explosion beside the Bulwark: bigger burst, wider
+       scatter, and a frozen mid-expansion ring so it reads. */
+    _shotBurst(590, 215, '#FFB703', 26, 48);
+    _shotBurst(590, 215, '#EF476F', 12);
+    _shotBurst(590, 215, '#FF9F43', 10);
+    /* Visible bolt stream: 5 amber bolts in flight from the skiff
+       toward the Bulwark, so the cover shows the player shooting. */
+    var fa = angleTo(350, 450, 660, 230);
+    for (var bi = 0; bi < 5; bi++) {
+      var bd = 55 + bi * 52;
+      S.bullets.push({
+        x: 350 + Math.cos(fa) * bd, y: 450 + Math.sin(fa) * bd,
+        vx: Math.cos(fa) * 520, vy: Math.sin(fa) * 520, r: 4,
+      });
+    }
   } else if (n === 2) {
     // Boss fight: wave 5, Tidecaller at 55% HP, Shield active.
     S.phase = 'playing';
@@ -329,27 +368,39 @@ function applyShot(n) {
     S.combo = { count: 7, mult: 2, timer: 2.0, timerMax: 3 };
     S.bombs = 2;
     S.powerup = { type: 'shield', remaining: 20 };
-    S.player.x = 430;
-    S.player.y = 400;
+    /* Player down-left on open water (v1 had it almost under the
+       boss), so the fan spray crosses open water diagonally. */
+    S.player.x = 300;
+    S.player.y = 420;
     S.player.shield = true;
-    S.player.angle = angleTo(430, 400, 480, 150);
-    S.mouse = { x: 480, y: 150, down: false };
+    S.player.angle = angleTo(300, 420, 660, 150);
+    S.mouse = { x: 660, y: 150, down: false };
+    /* Boss up-right, clear of the lighthouse tower (v1 parked it at
+       (480,150), directly over the lantern room) and clear of the
+       HP bar's worst overlap: tower spans x 463–497, boss spans
+       x 590–730. */
     S.boss = {
-      x: 480, y: 150, r: 70, hp: 66, maxHp: 120,
+      x: 660, y: 150, r: 70, hp: 66, maxHp: 120,
       attack: 0, attackT: 1.2, telegraph: 0, state: 'park',
-      angle: angleTo(480, 150, 430, 400), flash: 0,
+      angle: angleTo(660, 150, 300, 420), flash: 0,
       sweepX: 0, sweepY: 0, bossNumber: 1, executed: false,
     };
-    _shotEnemy('drifter', 40, 120);
-    _shotEnemy('drifter', 920, 420);
-    _shotEnemy('drifter', 120, 500);
-    var fa = angleTo(480, 150, 430, 400);
+    _shotEnemy('drifter', 50, 120);
+    _shotEnemy('drifter', 910, 430);
+    _shotEnemy('drifter', 110, 505);
+    /* Fan spray: v1 placed all 5 orbs on ONE ray at increasing
+       distance, which read as a dotted vertical line. Now a real
+       120-degree-style fan — 5 orbs on spread angles around the
+       boss→player aim, staggered distances, each flying along its
+       own angle, so the pattern spreads across open water. */
+    var fa = angleTo(660, 150, 300, 420);
     for (var i = 0; i < 5; i++) {
-      var t = 0.3 + i * 0.12;
+      var oa = fa + (i - 2) * 0.22;
+      var od = 150 + (i % 2) * 45;
       S.enemyBullets.push({
-        x: 480 + Math.cos(fa) * 140 * t,
-        y: 150 + Math.sin(fa) * 140 * t,
-        vx: Math.cos(fa) * 110, vy: Math.sin(fa) * 110,
+        x: 660 + Math.cos(oa) * od,
+        y: 150 + Math.sin(oa) * od,
+        vx: Math.cos(oa) * 110, vy: Math.sin(oa) * 110,
         r: 6, grazed: false,
       });
     }

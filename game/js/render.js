@@ -105,11 +105,14 @@
     g.addColorStop(1, '#04222B');
     ctx.fillStyle = g;
     ctx.fillRect(0, 50, W, H - 50);
-    /* 3 scrolling ripple layers, 1px teal lines */
+    /* 4 scrolling ripple layers, 1px teal lines — v1's three faint
+       layers left the lower half of the frame empty; alphas and
+       counts raised, plus a low fourth layer, so open water reads. */
     var layers = [
-      { y0: 90, n: 7, sp: 12, a: 0.25 },
-      { y0: 210, n: 9, sp: 20, a: 0.35 },
-      { y0: 380, n: 8, sp: 30, a: 0.5 }
+      { y0: 90, n: 9, sp: 12, a: 0.38 },
+      { y0: 200, n: 11, sp: 20, a: 0.5 },
+      { y0: 340, n: 10, sp: 30, a: 0.62 },
+      { y0: 460, n: 8, sp: 38, a: 0.55 }
     ];
     ctx.strokeStyle = TEALMID;
     ctx.lineWidth = 1;
@@ -128,6 +131,20 @@
       }
     }
     ctx.globalAlpha = 1;
+    /* slow-drifting ambient ember motes over the water — palette
+       amber/gold only, deterministic positions from rnd(i) so frozen
+       shots are stable; they drift with S.time in live play. */
+    for (var m = 0; m < 16; m++) {
+      var mx0 = rnd(m + 500) * W, my0 = 80 + rnd(m + 540) * 430;
+      var mx = (mx0 + S.time * (6 + rnd(m + 580) * 10)) % W;
+      var my = my0 + Math.sin(S.time * 0.5 + m * 1.3) * 6;
+      ctx.save();
+      ctx.globalAlpha = 0.22 + 0.3 * rnd(m + 620);
+      ctx.fillStyle = (m % 3 === 0) ? GOLD : AMBER;
+      ctx.shadowColor = AMBER; ctx.shadowBlur = 6;
+      ctx.beginPath(); ctx.arc(mx, my, 1.5 + rnd(m + 660) * 1.5, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
     /* warm light-pools under the lighthouse and the player */
     lightPool(ctx, 480, 300, 150, 0.10);
     if (S.player && (S.phase === 'playing' || S.phase === 'waveclear' || S.phase === 'paused')) {
@@ -330,13 +347,26 @@
         break;
       }
       case 'bulwark': {
+        /* Dark, saturated teal shell (v1's grey #1A2A30 read flat and,
+           under the hit-flash wash, like a pale balloon). Three filled
+           armour-plate bands in a lighter teal, each edged in mist, so
+           the plates read at thumbnail scale. */
         blob(ctx, e.x, e.y, e.r, 0.06, t);
-        ctx.fillStyle = '#1A2A30'; ctx.fill();
+        ctx.fillStyle = '#143C47'; ctx.fill();
         ctx.strokeStyle = CORAL; ctx.lineWidth = 3; ctx.stroke();
-        ctx.strokeStyle = MIST; ctx.lineWidth = 2;
         for (var p = -1; p <= 1; p++) {
-          ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (0.45 + 0.28 * Math.abs(p)), Math.PI * (0.15 + p * 0.1), Math.PI * (0.85 - p * 0.1)); ctx.stroke();
+          var pr = e.r * (0.45 + 0.28 * Math.abs(p));
+          var a0 = Math.PI * (0.15 + p * 0.1), a1 = Math.PI * (0.85 - p * 0.1);
+          ctx.strokeStyle = '#1E6B7A'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(e.x, e.y, pr, a0, a1); ctx.stroke();
+          ctx.strokeStyle = MIST; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(e.x, e.y, pr, a0, a1); ctx.stroke();
         }
+        /* domed centre plate */
+        ctx.fillStyle = '#1E6B7A';
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.22, 0, TAU); ctx.fill();
+        ctx.strokeStyle = MIST; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.22, 0, TAU); ctx.stroke();
         eye(ctx, e.x - e.r * 0.3, e.y - e.r * 0.2, e.r * 0.16, lx, ly);
         eye(ctx, e.x + e.r * 0.3, e.y - e.r * 0.2, e.r * 0.16, lx, ly);
         break;
@@ -401,13 +431,15 @@
         eye(ctx, e.x, e.y, e.r * 0.28, lx, ly);
       }
     }
-    /* hit-flash: a white wash over the normal dark mass, so the enemy
-       keeps its shape, rim and eyes while clearly flashing */
+    /* Hit-flash: a light tint over the normal dark mass, so the enemy
+       keeps its shape, rim, plates and eyes while clearly flashing.
+       v1's 0.55-alpha full wash turned a flashing Bulwark into a pale
+       grey balloon; 0.26 keeps the body dark and the silhouette intact. */
     if (flash) {
       ctx.save();
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = 0.26;
       ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.92, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.85, 0, TAU); ctx.fill();
       ctx.restore();
     }
     /* HP pips for tough enemies */
@@ -453,7 +485,7 @@
     ctx.stroke();
     if (b.flash > 0) {
       ctx.save();
-      ctx.globalAlpha = 0.5;
+      ctx.globalAlpha = 0.3;
       ctx.fillStyle = '#FFFFFF';
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.9, 0, TAU); ctx.fill();
       ctx.restore();
